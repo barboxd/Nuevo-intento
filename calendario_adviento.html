@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💙 Tu Calendario Mágico</title>
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Nunito:wght@400;600;700;800&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #00b4c5;
+    --blue: #1a6b8a;
+    --deep: #0d3b52;
+    --pink: #ff6b9d;
+    --yellow: #ffd166;
+    --cream: #fff8f0;
+    --sand: #f4e4c1;
+    --dark: #1a2035;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--deep);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Stars background */
+  .stars {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    background: white;
+    border-radius: 50%;
+    animation: twinkle var(--d, 3s) infinite alternate;
+  }
+  @keyframes twinkle {
+    from { opacity: 0.2; transform: scale(1); }
+    to { opacity: 1; transform: scale(1.3); }
+  }
+
+  /* Floating hibiscus */
+  .hibiscus {
+    position: fixed;
+    font-size: 1.5rem;
+    pointer-events: none;
+    z-index: 0;
+    animation: floatHib var(--fd, 8s) ease-in-out infinite;
+    opacity: 0.15;
+  }
+  @keyframes floatHib {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(10deg); }
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1rem 4rem;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 2rem 0 1.5rem;
+  }
+
+  .stitch-emoji {
+    font-size: 4rem;
+    display: block;
+    animation: bounce 2s ease-in-out infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  header h1 {
+    font-family: 'Pacifico', cursive;
+    font-size: clamp(1.8rem, 5vw, 3rem);
+    color: var(--yellow);
+    text-shadow: 3px 3px 0 var(--blue), 0 0 30px rgba(255,209,102,0.4);
+    margin: 0.5rem 0;
+    line-height: 1.2;
+  }
+
+  header p {
+    font-family: 'Lora', serif;
+    font-style: italic;
+    color: rgba(255,255,255,0.75);
+    font-size: 1rem;
+    margin-top: 0.5rem;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.5rem auto;
+    max-width: 400px;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--teal), transparent);
+  }
+  .divider span { font-size: 1.2rem; }
+
+  /* Grid */
+  .calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 1.2rem;
+    margin-top: 1rem;
+  }
+
+  /* Day card */
+  .day-card {
+    position: relative;
+    aspect-ratio: 3/4;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    perspective: 800px;
+  }
+
+  .day-card:hover:not(.locked) {
+    transform: translateY(-6px) scale(1.03);
+  }
+
+  .card-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+    border-radius: 20px;
+  }
+
+  .day-card.open .card-inner {
+    transform: rotateY(180deg);
+  }
+
+  .card-front, .card-back {
+    position: absolute;
+    width: 100%; height: 100%;
+    border-radius: 20px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    overflow: hidden;
+  }
+
+  /* FRONT - closed state */
+  .card-front {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 2px solid rgba(255,255,255,0.15);
+  }
+
+  /* TODAY card front */
+  .day-card.today .card-front {
+    background: linear-gradient(145deg, #1a6b8a, #00b4c5);
+    box-shadow: 0 8px 32px rgba(0,180,197,0.4), inset 0 1px 0 rgba(255,255,255,0.2);
+    border-color: var(--teal);
+    animation: glowPulse 2.5s ease-in-out infinite;
+  }
+  @keyframes glowPulse {
+    0%, 100% { box-shadow: 0 8px 32px rgba(0,180,197,0.4), inset 0 1px 0 rgba(255,255,255,0.2); }
+    50% { box-shadow: 0 8px 48px rgba(0,180,197,0.7), 0 0 20px rgba(255,209,102,0.3), inset 0 1px 0 rgba(255,255,255,0.2); }
+  }
+
+  /* PAST card front */
+  .day-card.past .card-front {
+    background: linear-gradient(145deg, #0d3b52, #1a6b8a);
+    opacity: 0.85;
+  }
+
+  /* LOCKED card front */
+  .day-card.locked .card-front {
+    background: linear-gradient(145deg, #0d1f2d, #1a2a3d);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  .day-number {
+    font-family: 'Pacifico', cursive;
+    font-size: 2.5rem;
+    line-height: 1;
+  }
+  .day-card.today .day-number { color: var(--yellow); }
+  .day-card.past .day-number { color: rgba(255,255,255,0.9); }
+  .day-card.locked .day-number { color: rgba(255,255,255,0.3); }
+
+  .day-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .day-card.today .day-label { color: rgba(255,255,255,0.9); }
+  .day-card.past .day-label { color: rgba(255,255,255,0.6); }
+  .day-card.locked .day-label { color: rgba(255,255,255,0.2); }
+
+  .day-icon {
+    font-size: 2rem;
+    margin-top: 0.3rem;
+  }
+
+  .lock-icon {
+    font-size: 1.5rem;
+    opacity: 0.3;
+  }
+
+  .tap-hint {
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.6);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    animation: fadeHint 2s ease-in-out infinite;
+  }
+  @keyframes fadeHint { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+  /* BACK - open state */
+  .card-back {
+    transform: rotateY(180deg);
+    background: var(--cream);
+    display: flex;
+    flex-direction: column;
+    padding: 1rem;
+    overflow-y: auto;
+  }
+
+  .back-date {
+    font-family: 'Pacifico', cursive;
+    font-size: 0.8rem;
+    color: var(--teal);
+    margin-bottom: 0.3rem;
+  }
+
+  .back-icon {
+    font-size: 2rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .back-riddle {
+    font-family: 'Lora', serif;
+    font-style: italic;
+    font-size: 0.78rem;
+    color: var(--deep);
+    line-height: 1.5;
+    flex: 1;
+  }
+
+  .back-gift {
+    margin-top: 0.5rem;
+    background: linear-gradient(135deg, var(--teal), var(--blue));
+    border-radius: 10px;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.7rem;
+    color: white;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  /* Coming soon back */
+  .card-back.coming {
+    background: #0d1f2d;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .card-back.coming p {
+    color: rgba(255,255,255,0.4);
+    font-size: 0.75rem;
+    font-style: italic;
+    font-family: 'Lora', serif;
+  }
+
+  /* Confetti burst */
+  .confetti-container {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .confetti-piece {
+    position: absolute;
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    animation: fall 2s ease-in forwards;
+  }
+  @keyframes fall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* Modal overlay for today */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,20,40,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    backdrop-filter: blur(8px);
+  }
+  .modal-overlay.active { display: flex; }
+
+  .modal-box {
+    background: var(--cream);
+    border-radius: 28px;
+    max-width: 440px;
+    width: 100%;
+    padding: 2rem;
+    text-align: center;
+    position: relative;
+    animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    border: 3px solid var(--teal);
+    box-shadow: 0 0 60px rgba(0,180,197,0.3);
+  }
+  @keyframes popIn {
+    from { transform: scale(0.5) rotate(-5deg); opacity: 0; }
+    to { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 1rem; right: 1rem;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+  }
+  .modal-close:hover { opacity: 1; }
+
+  .modal-date {
+    font-family: 'Pacifico', cursive;
+    color: var(--teal);
+    font-size: 0.9rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .modal-emoji {
+    font-size: 3.5rem;
+    display: block;
+    margin-bottom: 0.5rem;
+    animation: bounce 2s ease-in-out infinite;
+  }
+
+  .modal-title {
+    font-family: 'Pacifico', cursive;
+    color: var(--deep);
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+  }
+
+  .modal-riddle {
+    font-family: 'Lora', serif;
+    font-style: italic;
+    color: var(--blue);
+    font-size: 1rem;
+    line-height: 1.7;
+    padding: 1rem;
+    background: linear-gradient(135deg, rgba(0,180,197,0.08), rgba(26,107,138,0.08));
+    border-radius: 16px;
+    border-left: 3px solid var(--teal);
+    margin-bottom: 1rem;
+    text-align: left;
+  }
+
+  .modal-gift-label {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--pink), #ff9a4d);
+    color: white;
+    font-weight: 800;
+    font-size: 0.8rem;
+    padding: 0.4rem 1rem;
+    border-radius: 50px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 0.3rem;
+  }
+
+  .modal-gift-name {
+    font-family: 'Pacifico', cursive;
+    color: var(--deep);
+    font-size: 1.1rem;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    margin-top: 3rem;
+    color: rgba(255,255,255,0.3);
+    font-size: 0.75rem;
+    font-family: 'Lora', serif;
+    font-style: italic;
+  }
+
+  @media (max-width: 500px) {
+    .calendar-grid { grid-template-columns: repeat(2, 1fr); gap: 0.8rem; }
+    header h1 { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Stars -->
+<div class="stars" id="stars"></div>
+
+<!-- Floating hibiscus -->
+<div class="hibiscus" style="left:5%;top:20%;--fd:7s">🌺</div>
+<div class="hibiscus" style="left:90%;top:40%;--fd:9s">📚</div>
+<div class="hibiscus" style="left:15%;top:70%;--fd:11s">🌊</div>
+<div class="hibiscus" style="left:80%;top:10%;--fd:8s">🌺</div>
+<div class="hibiscus" style="left:50%;top:85%;--fd:10s">✨</div>
+
+<!-- Confetti container -->
+<div class="confetti-container" id="confetti"></div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-date" id="modal-date"></div>
+    <span class="modal-emoji" id="modal-emoji"></span>
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-riddle" id="modal-riddle"></div>
+    <div class="modal-gift-label">🎁 Tu detalle de hoy</div>
+    <div class="modal-gift-name" id="modal-gift"></div>
+  </div>
+</div>
+
+<div class="wrapper">
+  <header>
+    <span class="stitch-emoji">💙</span>
+    <h1>Tu Calendario Mágico</h1>
+    <div class="divider"><span>🌺</span></div>
+    <p>Del 3 al 10 de marzo · Ocho días llenos de amor para ti</p>
+  </header>
+
+  <div class="calendar-grid" id="grid"></div>
+
+  <footer>
+    <p>Hecho con todo el amor del mundo 💙 · Solo para ti</p>
+  </footer>
+</div>
+
+<script>
+// ==========================================
+// CONFIGURACIÓN DEL CALENDARIO
+// ==========================================
+
+const days = [
+  {
+    date: "2026-03-03",
+    label: "Mar 3",
+    icon: "🍫",
+    title: "¡El primer dulce del mapa!",
+    riddle: `Ohana significa familia... y familia significa nadie queda atrás.\n\nPero hoy, la pista es otra: busca el libro que habla de recetas que saben a amor, de un ingrediente secreto que se mezcla con cada emoción.\n\nDetrás de ese libro, donde el chocolate se encuentra con el deseo, hay algo delicioso esperándote. 🍫`,
+    gift: "🍫 Mr. Brownie",
+    state: "today"
+  },
+  {
+    date: "2026-03-04",
+    label: "Mar 4",
+    icon: "🎁",
+    title: "¡Hoy hay una sorpresa para ti!",
+    riddle: `Detrás de los plátanos pintones encontrarás tu detalle del día de hoy. 🍌`,
+    gift: "🎁 ¡Ve a buscarlo!",
+    state: "today"
+  },
+  {
+    date: "2026-03-05",
+    label: "Mar 5",
+    icon: "📖",
+    title: "??",
+    riddle: null,
+    gift: null,
+    state: "locked"
+  },
+  {
+    date: "2026-03-06",
+    label: "Mar 6",
+    icon: "🌺",
+    title: "??",
+    riddle: null,
+    gift: null,
+    state: "locked"
+  },
+  {
+    date: "2026-03-07",
+    label: "Mar 7",
+    icon: "⭐",
+    title: "??",
+    riddle: null,
+    gift: null,
+    state: "locked"
+  },
+  {
+    date: "2026-03-08",
+    label: "Mar 8",
+    icon: "💙",
+    title: "??",
+    riddle: null,
+    gift: null,
+    state: "locked"
+  },
+  {
+    date: "2026-03-09",
+    label: "Mar 9",
+    icon: "🦋",
+    title: "??",
+    riddle: null,
+    gift: null,
+    state: "locked"
+  },
+  {
+    date: "2026-03-10",
+    label: "Mar 10",
+    icon: "🎉",
+    title: "??",
+    riddle: null,
+    gift: null,
+    state: "locked"
+  }
+];
+
+// ==========================================
+
+function getToday() {
+  const now = new Date();
+  return now.toISOString().split('T')[0];
+}
+
+function buildGrid() {
+  const grid = document.getElementById('grid');
+  const today = getToday();
+
+  days.forEach((day, i) => {
+    // Determine actual state
+    let state = day.state;
+    if (day.date < today) state = 'past';
+    if (day.date === today) state = 'today';
+    if (day.date > today) state = 'locked';
+
+    const card = document.createElement('div');
+    card.className = `day-card ${state}`;
+    card.dataset.index = i;
+
+    // Front
+    const front = document.createElement('div');
+    front.className = 'card-front';
+
+    const num = day.date.split('-')[2];
+    if (state === 'locked') {
+      front.innerHTML = `
+        <div class="day-number">${num}</div>
+        <div class="day-label">${day.label}</div>
+        <div class="lock-icon">🔒</div>
+      `;
+    } else {
+      front.innerHTML = `
+        <div class="day-number">${num}</div>
+        <div class="day-label">${day.label}</div>
+        <div class="day-icon">${day.icon}</div>
+        ${state === 'today' ? '<div class="tap-hint">✨ ¡Tócame!</div>' : ''}
+      `;
+    }
+
+    // Back
+    const back = document.createElement('div');
+
+    if (state === 'locked') {
+      back.className = 'card-back coming';
+      back.innerHTML = `<p>Próximamente...</p>`;
+    } else {
+      back.className = 'card-back';
+      back.innerHTML = `
+        <div class="back-date">${day.label}</div>
+        <div class="back-icon">${day.icon}</div>
+        <div class="back-riddle">${day.riddle ? day.riddle.substring(0, 80) + '...' : 'Un detalle lleno de amor 💙'}</div>
+        ${day.gift ? `<div class="back-gift">${day.gift}</div>` : ''}
+      `;
+    }
+
+    const inner = document.createElement('div');
+    inner.className = 'card-inner';
+    inner.appendChild(front);
+    inner.appendChild(back);
+
+    card.appendChild(inner);
+
+    if (state !== 'locked') {
+      card.addEventListener('click', () => openDay(i, state));
+    }
+
+    grid.appendChild(card);
+  });
+}
+
+function openDay(index, state) {
+  const day = days[index];
+  if (!day.riddle) return;
+
+  // Show modal for today
+  if (state === 'today') {
+    document.getElementById('modal-date').textContent = day.label;
+    document.getElementById('modal-emoji').textContent = day.icon;
+    document.getElementById('modal-title').textContent = day.title;
+    document.getElementById('modal-riddle').textContent = day.riddle;
+    document.getElementById('modal-gift').textContent = day.gift || '';
+    document.getElementById('modal').classList.add('active');
+    launchConfetti();
+  } else {
+    // Flip the card for past days
+    const cards = document.querySelectorAll('.day-card');
+    cards[index].classList.toggle('open');
+  }
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('active');
+}
+
+// Close modal clicking outside
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+function launchConfetti() {
+  const container = document.getElementById('confetti');
+  container.innerHTML = '';
+  const colors = ['#00b4c5', '#ffd166', '#ff6b9d', '#1a6b8a', '#ffffff'];
+
+  for (let i = 0; i < 60; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.cssText = `
+      left: ${Math.random() * 100}%;
+      top: -10px;
+      background: ${colors[Math.floor(Math.random() * colors.length)]};
+      transform: rotate(${Math.random() * 360}deg);
+      animation-delay: ${Math.random() * 0.8}s;
+      animation-duration: ${1.5 + Math.random()}s;
+      width: ${6 + Math.random() * 8}px;
+      height: ${6 + Math.random() * 8}px;
+      border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+    `;
+    container.appendChild(piece);
+  }
+  setTimeout(() => container.innerHTML = '', 3000);
+}
+
+// Generate stars
+function buildStars() {
+  const container = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const star = document.createElement('div');
+    const size = Math.random() * 3 + 1;
+    star.className = 'star';
+    star.style.cssText = `
+      left: ${Math.random() * 100}%;
+      top: ${Math.random() * 100}%;
+      width: ${size}px;
+      height: ${size}px;
+      --d: ${2 + Math.random() * 4}s;
+      animation-delay: ${Math.random() * 3}s;
+    `;
+    container.appendChild(star);
+  }
+}
+
+buildStars();
+buildGrid();
+</script>
+</body>
+</html>
